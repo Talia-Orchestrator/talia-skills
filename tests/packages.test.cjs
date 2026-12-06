@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..', 'packages');
 const dirs = fs.readdirSync(root).filter(name => fs.statSync(path.join(root, name)).isDirectory()).sort();
-test('source preserves 28 skill packages and the four shared general skills', () => {
-  assert.equal(dirs.length, 28);
+test('source preserves 33 skill packages and the four shared general skills', () => {
+  assert.equal(dirs.length, 33);
   for (const id of ['source-synthesis', 'material-organizer', 'project-brief', 'deliverable-review']) assert.ok(dirs.includes(id));
   const ids = new Set();
   for (const dir of dirs) {
@@ -60,4 +60,23 @@ test('guided-plan preserves requirements, explicit confirmation and host safety 
   assert.match(skill, /domini realmente chiusi/);
   assert.match(skill, /non preselezionare approvazioni/);
   assert.ok(skill.indexOf('Presenta il piano prima di agire') < skill.indexOf('Esegui soltanto dopo approvazione esplicita'));
+});
+
+test('IT/security skills declare their category and the authorized-scope rules', () => {
+  const securitySkills = ['security-pentest', 'security-code-review', 'security-dependency-audit', 'security-threat-modeling', 'security-reporting'];
+  for (const id of securitySkills) {
+    const metadata = JSON.parse(fs.readFileSync(path.join(root, id, 'talia-extension.json'), 'utf8'));
+    const skill = fs.readFileSync(path.join(root, id, 'SKILL.md'), 'utf8');
+    assert.equal(metadata.category, 'it-security', id);
+    assert.equal(metadata.version, '1.0.0', id);
+    assert.match(skill, new RegExp(`^---\\nname: ${id}\\n`), id);
+    // Il perimetro autorizzato e le esclusioni restano espliciti in ogni skill.
+    assert.match(skill, /## Perimetro autorizzato/, id);
+    assert.match(skill, /lavora senza limiti artificiali/, id);
+    assert.match(skill, /Prima di agire su sistemi di terzi/, id);
+    assert.match(skill, /tecniche distruttive/, id);
+    assert.match(skill, /denial of service/, id);
+    assert.match(skill, /attacchi di massa/, id);
+    assert.match(skill, /elusione di rilevamento/, id);
+  }
 });
